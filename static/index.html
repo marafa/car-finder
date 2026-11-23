@@ -1,0 +1,321 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Car Finder</title>
+<style>
+  :root {
+    --bg:#f6f7f9; --panel:#fff; --ink:#1b1f24; --muted:#5d6672; --line:#dfe3e8;
+    --accent:#1f6feb; --ok:#1a7f37; --okbg:#e6f4ea; --warn:#9a6700; --warnbg:#fff4d6;
+    --bad:#b42318; --badbg:#fde8e6; --info:#475467; --infobg:#eef1f5;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#14171b; --panel:#1c2026; --ink:#e8ebef; --muted:#9aa4b2; --line:#2e353d;
+      --accent:#5aa2ff; --ok:#56d364; --okbg:#12301c; --warn:#e3b341; --warnbg:#33290d;
+      --bad:#ff8a80; --badbg:#3a1714; --info:#b0b9c5; --infobg:#232a31; }
+  }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif; }
+  header { padding:16px 20px; border-bottom:1px solid var(--line); background:var(--panel); display:flex; gap:16px; align-items:center; flex-wrap:wrap; }
+  header h1 { font-size:18px; margin:0; }
+  nav { display:flex; gap:4px; margin-left:auto; }
+  nav button { background:none; border:1px solid transparent; padding:8px 14px; border-radius:8px; color:var(--muted); cursor:pointer; font:inherit; }
+  nav button.on { color:var(--ink); border-color:var(--line); background:var(--bg); font-weight:600; }
+  main { max-width:1000px; margin:0 auto; padding:20px; }
+  .banner { padding:10px 14px; border-radius:8px; background:var(--warnbg); color:var(--warn); margin-bottom:14px; }
+  .panel { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:16px; margin-bottom:16px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:12px; }
+  label { display:block; font-size:12px; color:var(--muted); margin-bottom:3px; }
+  input, select, textarea { width:100%; padding:8px 10px; border:1px solid var(--line); border-radius:8px; background:var(--bg); color:var(--ink); font:inherit; }
+  textarea { min-height:140px; resize:vertical; }
+  .row { display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-top:12px; }
+  button.btn { background:var(--accent); color:#fff; border:0; padding:9px 16px; border-radius:8px; cursor:pointer; font:inherit; font-weight:600; }
+  button.ghost { background:none; color:var(--ink); border:1px solid var(--line); padding:6px 11px; border-radius:8px; cursor:pointer; font:inherit; font-size:13px; }
+  button:disabled { opacity:.55; cursor:wait; }
+  .check { display:flex; gap:6px; align-items:center; font-size:14px; color:var(--ink); margin:0; }
+  .check input { width:auto; }
+  .card { background:var(--panel); border:1px solid var(--line); border-left-width:5px; border-radius:12px; padding:14px 16px; margin-bottom:12px; }
+  .card.match { border-left-color:var(--ok); } .card.nomatch { border-left-color:var(--bad); opacity:.9; } .card.danger { border-left-color:var(--bad); }
+  .top { display:flex; gap:12px; justify-content:space-between; flex-wrap:wrap; }
+  .title { font-weight:700; font-size:16px; }
+  .sub { color:var(--muted); font-size:13px; }
+  .price { font-size:20px; font-weight:700; text-align:right; }
+  .score { font-size:12px; color:var(--muted); text-align:right; }
+  .chips { display:flex; flex-wrap:wrap; gap:6px; margin:10px 0 4px; }
+  .chip { font-size:12px; padding:2px 8px; border-radius:999px; }
+  .chip.pass { background:var(--okbg); color:var(--ok); } .chip.fail { background:var(--badbg); color:var(--bad); }
+  .chip.unknown { background:var(--infobg); color:var(--info); }
+  .flags { margin:8px 0 0; padding:0; list-style:none; }
+  .flags li { font-size:13px; padding:5px 9px; border-radius:6px; margin-top:4px; }
+  .flags .danger { background:var(--badbg); color:var(--bad); } .flags .warn { background:var(--warnbg); color:var(--warn); } .flags .info { background:var(--infobg); color:var(--info); }
+  .actions { display:flex; gap:8px; flex-wrap:wrap; margin-top:12px; }
+  .empty { color:var(--muted); text-align:center; padding:30px 0; }
+  dialog { border:1px solid var(--line); border-radius:12px; background:var(--panel); color:var(--ink); width:min(640px,92vw); padding:18px; }
+  dialog::backdrop { background:rgba(0,0,0,.45); }
+  dialog textarea { min-height:280px; }
+  .hidden { display:none; }
+  .note { min-height:56px; margin-top:10px; }
+  .err { color:var(--bad); margin-top:8px; }
+  details summary { cursor:pointer; color:var(--muted); font-size:13px; margin-top:12px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>🚗 Car Finder</h1>
+  <span class="sub" id="provider"></span>
+  <nav>
+    <button data-tab="search" class="on">Search</button>
+    <button data-tab="paste">Check a listing</button>
+    <button data-tab="short">Shortlist <span id="scount"></span></button>
+  </nav>
+</header>
+<main>
+  <div id="demoBanner" class="banner hidden"></div>
+
+  <!-- shared criteria -->
+  <section id="tab-search">
+    <form class="panel" id="criteria">
+      <div class="grid">
+        <div><label>ZIP</label><input name="zip" inputmode="numeric" maxlength="5"></div>
+        <div><label>Radius (mi)</label><input name="radius" type="number" min="1"></div>
+        <div><label>Max price ($)</label><input name="max_price" type="number"></div>
+        <div><label>Max miles</label><input name="max_miles" type="number"></div>
+        <div><label>Newest model year</label><input name="max_year" type="number"></div>
+        <div><label>Oldest model year (optional)</label><input name="min_year" type="number"></div>
+        <div><label>Body type</label><select name="body"><option>SUV</option><option>Sedan</option><option>Any</option></select></div>
+      </div>
+      <div style="margin-top:12px"><label>Brand priority (first = most preferred, comma separated)</label><input name="brands"></div>
+      <div class="row">
+        <label class="check"><input type="checkbox" name="require_clean_title"> Require clean title</label>
+        <label class="check"><input type="checkbox" id="showAll"> Also show listings that fail a criterion</label>
+        <button class="btn" id="goSearch" type="submit">Search</button>
+        <button class="ghost" type="button" id="reset">Reset to defaults</button>
+      </div>
+      <details>
+        <summary>Live data: Auto.dev API key (free, no credit card)</summary>
+        <div class="row">
+          <input id="apikey" type="password" placeholder="Paste API key (stored only on this computer)" style="max-width:380px" autocomplete="off">
+          <button class="ghost" type="button" id="saveKey">Save key</button>
+          <button class="ghost" type="button" id="clearKey">Remove key</button>
+        </div>
+        <div class="sub" style="margin-top:6px">Get a key at auto.dev (Free plan: 1,000 API calls/month). Each search uses up to 10 calls. Without a key the app shows sample data; “Check a listing” works either way.</div>
+        <div class="sub" style="margin-top:6px">Auto.dev calls used: <span id="usage">0</span> / <span id="callLimit">1000</span> this month.</div>
+      </details>
+      <div class="err" id="searchErr"></div>
+    </form>
+    <div id="results"></div>
+  </section>
+
+  <section id="tab-paste" class="hidden">
+    <div class="panel">
+      <label>Paste the ad text (Facebook Marketplace, Craigslist, dealer page…)</label>
+      <textarea id="pasteText" placeholder="2018 Toyota RAV4 XLE, 85,000 miles, $14,500, clean title…"></textarea>
+      <div class="grid" style="margin-top:12px">
+        <div><label>Price (if not in the text)</label><input id="ovPrice" type="number"></div>
+        <div><label>Miles (if not in the text)</label><input id="ovMiles" type="number"></div>
+        <div><label>Model year (if not in the text)</label><input id="ovYear" type="number"></div>
+        <div><label>Seller</label><select id="ovSeller"><option value="">Unknown</option><option value="private">Private owner</option><option value="dealer">Dealer</option></select></div>
+      </div>
+      <div class="row"><button class="btn" id="goAnalyze">Analyze listing</button><span class="sub">Uses the criteria from the Search tab.</span></div>
+      <div class="err" id="pasteErr"></div>
+    </div>
+    <div id="pasteResult"></div>
+  </section>
+
+  <section id="tab-short" class="hidden"><div id="shortList"></div></section>
+</main>
+
+<dialog id="dlg"><div id="dlgBody"></div><div class="row"><button class="ghost" id="dlgCopy">Copy</button><button class="ghost" id="dlgClose">Close</button></div></dialog>
+
+<script>
+const $ = (s, el=document) => el.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const money = n => n == null ? "n/a" : "$" + Number(n).toLocaleString();
+const num = n => n == null ? "n/a" : Number(n).toLocaleString();
+let DEFAULTS = {}, lastResults = [], lastSource = "", lastCalls = 0, hiddenKeys = new Set();
+
+async function api(path, method="GET", body) {
+  const r = await fetch(path, {method, headers: body ? {"Content-Type":"application/json"} : {}, body: body ? JSON.stringify(body) : undefined});
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || ("Request failed (" + r.status + ")"));
+  return j;
+}
+
+function keyOf(l) {
+  const v = String(l?.vin || l?.id || "").trim().toUpperCase();
+  if (/^[A-HJ-NPR-Z0-9]{17}$/.test(v)) return "vin:" + v;
+  return "l:" + [l?.year, l?.make, l?.model, l?.trim, l?.price].map(x => String(x ?? "").trim().toLowerCase()).join("_");
+}
+
+function readCriteria() {
+  const f = $("#criteria"), g = n => f.elements[n];
+  return { zip:g("zip").value.trim(), radius:g("radius").value, max_price:g("max_price").value, max_miles:g("max_miles").value,
+    max_year:g("max_year").value, min_year:g("min_year").value, body:g("body").value, brands:g("brands").value,
+    require_clean_title:g("require_clean_title").checked };
+}
+function fillCriteria(c) {
+  const f = $("#criteria"), g = n => f.elements[n];
+  g("zip").value=c.zip; g("radius").value=c.radius; g("max_price").value=c.max_price; g("max_miles").value=c.max_miles;
+  g("max_year").value=c.max_year; g("min_year").value=c.min_year ?? ""; g("body").value=c.body;
+  g("brands").value=c.brands.join(", "); g("require_clean_title").checked=c.require_clean_title;
+}
+
+function cardHTML(l, opts={}) {
+  const e = l.eval, cls = e.danger ? "danger" : (e.matches ? "match" : "nomatch");
+  const title = [l.year, l.make, l.model, l.trim].filter(Boolean).join(" ") || "Unidentified vehicle";
+  const where = [l.seller_name, [l.city, l.state].filter(Boolean).join(", "), l.distance != null ? Math.round(l.distance) + " mi" : ""].filter(Boolean).join(" · ");
+  const chips = e.checks.map(c => `<span class="chip ${c.status}" title="${esc(c.msg)}">${c.status==="pass"?"✓":c.status==="fail"?"✗":"?"} ${esc(c.msg)}</span>`).join("");
+  const flags = e.flags.map(f => `<li class="${f.level}">${esc(f.msg)}</li>`).join("");
+  const link = l.url && /^https?:\/\//.test(l.url) ? `<a class="ghost" style="text-decoration:none;color:inherit" href="${esc(l.url)}" target="_blank" rel="noopener noreferrer">Open ad ↗</a>` : "";
+  const actions = (opts.shortlist ? `<button class="ghost" data-act="del" data-id="${opts.id}">Remove</button>` : `<button class="ghost" data-act="star">☆ Shortlist</button>`) + `<button class="ghost" data-act="hide">Hide</button>`;
+  return `<div class="card ${cls}" ${opts.id ? `data-sid="${opts.id}"` : ""}>
+    <div class="top"><div><div class="title">${esc(title)}</div><div class="sub">${num(l.miles)} miles${where ? " · " + esc(where) : ""}${l.vin ? " · VIN " + esc(l.vin) : ""}</div></div>
+    <div><div class="price">${money(l.price)}</div><div class="score">match score ${e.score}/100</div></div></div>
+    <div class="chips">${chips}</div><ul class="flags">${flags}</ul>
+    <div class="actions">${actions}<button class="ghost" data-act="q">Seller questions</button>
+      <button class="ghost" data-act="vin" ${l.vin ? "" : "disabled title='No VIN'"}>Check VIN</button>${l.vin ? `<button class="ghost" data-act="carfax">Check Carfax</button><button class="ghost" data-act="history">History report</button>` : ""}${link}</div>
+    ${opts.shortlist ? `<textarea class="note" placeholder="Notes…" data-id="${opts.id}">${esc(opts.note)}</textarea>` : ""}
+  </div>`;
+}
+
+function renderResults() {
+  const show = $("#showAll").checked;
+  const visible = lastResults.filter(l => !hiddenKeys.has(keyOf(l)));
+  const list = visible.filter(l => show || l.eval.matches);
+  const matches = list.filter(l => l.eval.matches).length;
+  $("#results").innerHTML = (visible.length ? `<div class="sub" style="margin:0 0 10px">${matches} of ${visible.length} listings meet every criterion${show ? "" : " (hidden: " + (visible.length - matches) + " that fail one)"}.${lastCalls ? " Used " + lastCalls + " of your 1,000 free monthly API calls." : ""}</div>` : "") +
+    (list.length ? "" : `<div class="empty">No listings meet all criteria. Try “Also show listings that fail a criterion”, or loosen a limit.</div>`);
+  list.forEach((l, i) => { const d = document.createElement("div"); d.innerHTML = cardHTML(l); d.firstElementChild.dataset.idx = lastResults.indexOf(l); $("#results").appendChild(d.firstElementChild); });
+}
+
+function openDialog(html, copyText) {
+  $("#dlgBody").innerHTML = html; $("#dlgCopy").classList.toggle("hidden", copyText == null);
+  $("#dlgCopy").onclick = async () => { await navigator.clipboard.writeText(copyText); $("#dlgCopy").textContent = "Copied ✓"; setTimeout(() => $("#dlgCopy").textContent = "Copy", 1500); };
+  $("#dlg").showModal();
+}
+
+async function cardAction(ev, getListing) {
+  const b = ev.target.closest("button[data-act]"); if (!b) return;
+  const card = b.closest(".card"), l = getListing(card), act = b.dataset.act;
+  try {
+    if (act === "hide") {
+      await api("/api/hidden", "POST", {listing: l});
+      hiddenKeys.add(keyOf(l));
+      if (card.dataset.sid) api("/api/shortlist/" + card.dataset.sid, "DELETE").catch(() => {});
+      if (card.dataset.idx != null) lastResults = lastResults.filter(x => keyOf(x) !== keyOf(l));
+      renderResults();
+      return;
+    }
+    if (act === "star") { const r = await api("/api/shortlist", "POST", {listing: l}); b.textContent = "★ Saved"; b.disabled = true; refreshShort(); }
+    if (act === "del") { await api("/api/shortlist/" + b.dataset.id, "DELETE"); refreshShort(); }
+    if (act === "carfax") {
+      if (!l.vin) { alert("No VIN on this listing yet."); return; }
+      b.disabled = true;
+      const r = await api("/api/carfax", "POST", {vin: l.vin, listing: l});
+      b.disabled = false;
+      const body = r.salvage
+        ? `<h3 style="margin-top:0">Carfax check ${esc(r.vin)}</h3><ul class="flags">${r.problems.map(x => `<li class="danger">${esc(x)}</li>`).join("")}</ul>`
+        : `<h3 style="margin-top:0">Carfax check ${esc(r.vin)}</h3><p style="color:var(--ok)">✓ No salvage flags found.</p>`;
+      openDialog(body + `<p class="sub">${esc(r.note)}</p>`, null);
+    }
+    if (act === "history") {
+      if (!l.vin) { alert("No VIN on this listing yet."); return; }
+      b.disabled = true;
+      const r = await api("/api/history", "POST", {vin: l.vin, listing: l});
+      b.disabled = false;
+      const rep = r;
+      const text = [
+        `# Vehicle History Report — ${[rep.vehicle?.year, rep.vehicle?.make, rep.vehicle?.model].filter(Boolean).join(" ") || "Unknown vehicle"}`,
+        `VIN: ${rep.vin || "n/a"}`,
+        "",
+        "## 1. Vehicle Identification",
+        `- Year: ${rep.vehicle?.year ?? "n/a"}`, `- Make: ${rep.vehicle?.make ?? "n/a"}`, `- Model: ${rep.vehicle?.model ?? "n/a"}`,
+        `- Trim: ${rep.vehicle?.trim ?? "n/a"}`, `- Body style: ${rep.vehicle?.body ?? "n/a"}`, `- Odometer: ${rep.vehicle?.odometer ?? "n/a"}`,
+        "",
+        "## 2. Title & Brand History",
+        `- Current title state: ${rep.title?.current_title_state ?? "n/a"}`,
+        `- Salvage / total loss: ${rep.title?.salvage ? "YES — safety concern" : "No"}`,
+        `- NMVTIS: ${rep.title?.nmvtis ?? "n/a"}`,
+        "",
+        "## 3. Incident & Condition History",
+        `- Accident history: ${rep.incidents?.accident_history ?? "n/a"}`,
+        `- Repair history: ${rep.incidents?.repair_history ?? "n/a"}`,
+        `- Theft: ${rep.incidents?.theft ?? "n/a"}`,
+        "",
+        "## 4. Recall & Safety",
+        `- Open recalls: ${rep.recalls?.open_recalls ?? "n/a"}`,
+        "",
+        "## 5. Overall Assessment",
+        `- Buyer risk summary: ${rep.assessment?.buyer_risk_summary ?? "n/a"}`,
+        `- Risk flags: ${(rep.assessment?.risk_flags || []).join("; ") || "none"}`,
+        "",
+        rep.disclaimer ?? "This report is not a substitute for an independent vehicle inspection.",
+      ].join("\n");
+      openDialog(`<h3 style="margin-top:0">Vehicle History Report ${esc(rep.vin)}</h3><textarea id="qtext" readonly>${esc(text)}</textarea>`, text);
+    }
+    if (act === "q") { const r = await api("/api/questions", "POST", {listing: l, criteria: readCriteria()}); openDialog(`<h3 style="margin-top:0">Questions for the seller</h3><textarea id="qtext" readonly>${esc(r.text)}</textarea>`, r.text); }
+    if (act === "vin") {
+      b.disabled = true; const r = await api("/api/vin", "POST", {vin: l.vin, listing: l}); b.disabled = false;
+      const d = r.decoded ? `<p><b>NHTSA decode:</b> ${esc([r.decoded.ModelYear, r.decoded.Make, r.decoded.Model, r.decoded.Trim].filter(Boolean).join(" "))}${r.decoded.BodyClass ? " · " + esc(r.decoded.BodyClass) : ""}${r.decoded.PlantCountry ? " · built in " + esc(r.decoded.PlantCountry) : ""}</p>` : "";
+      const p = r.problems.length ? `<ul class="flags">${r.problems.map(x => `<li class="danger">${esc(x)}</li>`).join("")}</ul>` : `<p style="color:var(--ok)">✓ No VIN problems found.</p>`;
+      openDialog(`<h3 style="margin-top:0">VIN ${esc(r.vin)}</h3><p>Format ${r.format_ok ? "✓" : "✗"} · Check digit ${r.check_digit_ok ? "✓" : "✗"}${r.model_year_from_vin ? " · Model year from VIN: " + r.model_year_from_vin : ""}</p>${d}${p}<p class="sub">${esc(r.note)}</p>`, null);
+    }
+  } catch (e) { b.disabled = false; alert(e.message); }
+}
+
+async function refreshShort() {
+  const items = await api("/api/shortlist");
+  $("#scount").textContent = items.length ? "(" + items.length + ")" : "";
+  $("#shortList").innerHTML = items.length ? "" : `<div class="empty">Nothing saved yet. Use “☆ Shortlist” on a result.</div>`;
+  items.forEach(it => { const d = document.createElement("div"); d.innerHTML = cardHTML(it.listing, {shortlist:true, id:it.id, note:it.note}); const c = d.firstElementChild; c._listing = it.listing; $("#shortList").appendChild(c); });
+}
+
+function setProvider(p) {
+  $("#provider").textContent = p === "autodev" ? "Live data: Auto.dev" : "Sample data (no API key)";
+  const b = $("#demoBanner");
+  b.classList.toggle("hidden", p === "autodev");
+  b.textContent = "Demo mode: these are sample listings modelled on ones seen earlier, not live inventory. Add a free Auto.dev API key under “Live data” below to search real dealer listings, or use “Check a listing” to analyze any ad you find.";
+}
+
+document.querySelectorAll("nav button").forEach(b => b.onclick = () => {
+  document.querySelectorAll("nav button").forEach(x => x.classList.toggle("on", x === b));
+  ["search","paste","short"].forEach(t => $("#tab-" + t).classList.toggle("hidden", t !== b.dataset.tab));
+  if (b.dataset.tab === "short") refreshShort();
+});
+
+$("#criteria").onsubmit = async ev => {
+  ev.preventDefault(); const btn = $("#goSearch"); btn.disabled = true; btn.textContent = "Searching…"; $("#searchErr").textContent = "";
+  try { const r = await api("/api/search", "POST", {criteria: readCriteria()}); lastResults = r.listings; lastSource = r.source; lastCalls = r.api_calls || 0; setProvider(r.source); const u = await api("/api/usage"); $("#usage").textContent = u.used + " / " + (u.limit || 1000) + " used"; refreshShort(); renderResults(); }
+  catch (e) { $("#searchErr").textContent = e.message; }
+  btn.disabled = false; btn.textContent = "Search";
+};
+$("#showAll").onchange = renderResults;
+$("#reset").onclick = () => fillCriteria(DEFAULTS);
+$("#results").onclick = ev => cardAction(ev, card => lastResults[+card.dataset.idx]);
+$("#shortList").onclick = ev => cardAction(ev, card => card._listing);
+$("#shortList").addEventListener("focusout", ev => { const t = ev.target; if (t.classList.contains("note")) api("/api/shortlist/" + t.dataset.id, "PATCH", {note: t.value}).catch(() => {}); });
+$("#dlgClose").onclick = () => $("#dlg").close();
+
+let pasted = null;
+$("#goAnalyze").onclick = async () => {
+  $("#pasteErr").textContent = ""; const btn = $("#goAnalyze"); btn.disabled = true;
+  try {
+    const r = await api("/api/analyze", "POST", {text: $("#pasteText").value, criteria: readCriteria(),
+      overrides: {price: $("#ovPrice").value, miles: $("#ovMiles").value, year: $("#ovYear").value, seller_type: $("#ovSeller").value}});
+    pasted = r.listing; const d = document.createElement("div"); d.innerHTML = cardHTML(pasted);
+    const c = d.firstElementChild; $("#pasteResult").innerHTML = ""; $("#pasteResult").appendChild(c);
+    const missing = ["price","miles","year"].filter(k => pasted[k] == null);
+    if (missing.length) $("#pasteErr").textContent = "Couldn't find " + missing.join(", ") + " in the text: fill the boxes above and analyze again.";
+  } catch (e) { $("#pasteErr").textContent = e.message; }
+  btn.disabled = false;
+};
+$("#pasteResult").onclick = ev => cardAction(ev, () => pasted);
+
+$("#saveKey").onclick = async () => { try { const r = await api("/api/settings", "POST", {autodev_key: $("#apikey").value}); $("#apikey").value = ""; setProvider(r.provider); } catch (e) { $("#searchErr").textContent = e.message; } };
+$("#clearKey").onclick = async () => { const r = await api("/api/settings", "POST", {autodev_key: ""}); setProvider(r.provider); };
+
+(async () => { const c = await api("/api/config"); DEFAULTS = c.defaults; fillCriteria(DEFAULTS); setProvider(c.provider); const h = await api("/api/hidden"); hiddenKeys = new Set(h.map(x => x.key)); const u = await api("/api/usage"); $("#usage").textContent = u.used + " / " + (u.limit || 1000) + " used"; $("#callLimit").textContent = u.limit || 1000; refreshShort(); })();
+</script>
+</body>
+</html>
