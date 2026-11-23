@@ -12,7 +12,14 @@ pip install -r requirements.txt
 python app.py
 ```
 
-Open http://127.0.0.1:5000. It only listens on your own computer.
+Open http://127.0.0.1:5000 (or the machine's LAN IP, e.g. http://192.168.1.x:5000, from other devices on your network). It only listens on your own network.
+
+## Run with Docker
+
+```bash
+docker build -t car-finder .
+docker run -p 5000:5000 car-finder
+```
 
 ## Getting live listings
 

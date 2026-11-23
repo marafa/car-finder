@@ -331,5 +331,6 @@ def hidden_del(sid):
 
 
 if __name__ == "__main__":
-    # Bound to localhost on purpose: this app stores your API key and notes.
-    app.run(host="127.0.0.1", port=int(os.environ.get("PORT", 5000)), debug=False)
+    # Bound to all interfaces so it's reachable from other devices on your LAN (e.g. a phone at 192.168.1.x).
+    # Still not exposed to the internet: this app stores your API key and notes.
+    app.run(host="0.0.0.0", port=int(os.environ.get("PORT", 5000)), debug=False)
