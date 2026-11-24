@@ -414,6 +414,17 @@ def history_report(l, salvage, vres=None, decoded=None):
     else:
         buyer_summary = "Buyer risk summary: no salvage or title flags from the locally-checkable sources."
 
+    # Overall buyer risk score (0-100; higher = riskier) for the generated history report.
+    score = 0
+    if salvage:
+        score = max(score, 90)
+    if not vres.get("check_digit_ok"):
+        score = max(score, 80)
+    if not vres.get("format_ok"):
+        score = max(score, 85)
+    if vres.get("year_matches") is False:
+        score = max(score, 60)
+
     return {
         "vin": (l.get("vin") or "").strip().upper(),
         "vehicle": {
@@ -443,6 +454,7 @@ def history_report(l, salvage, vres=None, decoded=None):
         "recalls": {"open_recalls": "No record found in NHTSA open-recall source"},
         "assessment": {
             "buyer_risk_summary": buyer_summary,
+            "score": int(min(100, score)),
             "risk_flags": flag_msgs,
             "recommended_next_steps": ["Run an independent pre-purchase inspection (you pay for it).",
                                       "Confirm salvage/title history with a Carfax/AutoCheck report before purchase."],
