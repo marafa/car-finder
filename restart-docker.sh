@@ -1,6 +1,7 @@
 #!/bin/sh
 # Stop and remove the Car Finder container, then build and start a fresh one from the car-finder image.
 DIR="$(cd "$(dirname "$0")" && pwd)"
+AUTODEV_API_KEY=sk_ad_TYs1cLMGDd8QGg2cnH055QaK
 cd "$DIR"
 docker stop car-finder 2>/dev/null
 docker rm car-finder 2>/dev/null

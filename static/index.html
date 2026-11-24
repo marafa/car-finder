@@ -68,6 +68,7 @@
     <button data-tab="search" class="on">Search</button>
     <button data-tab="paste">Check a listing</button>
     <button data-tab="short">Shortlist <span id="scount"></span></button>
+    <button data-tab="vin">Check VIN</button>
   </nav>
 </header>
 <main>
@@ -121,6 +122,15 @@
       <div class="err" id="pasteErr"></div>
     </div>
     <div id="pasteResult"></div>
+  </section>
+
+  <section id="tab-vin" class="hidden">
+    <div class="panel">
+      <label for="vinInput">VIN</label>
+      <input id="vinInput" placeholder="17-character VIN" style="max-width:420px">
+      <div class="row"><button class="btn" id="goVin">Check VIN</button><span class="sub">Generates a Carfax-style history report for the VIN.</span></div>
+      <div class="err" id="vinErr"></div>
+    </div>
   </section>
 
   <section id="tab-short" class="hidden"><div id="shortList"></div></section>
@@ -280,7 +290,7 @@ function setProvider(p) {
 
 document.querySelectorAll("nav button").forEach(b => b.onclick = () => {
   document.querySelectorAll("nav button").forEach(x => x.classList.toggle("on", x === b));
-  ["search","paste","short"].forEach(t => $("#tab-" + t).classList.toggle("hidden", t !== b.dataset.tab));
+  ["search","paste","short","vin"].forEach(t => $("#tab-" + t).classList.toggle("hidden", t !== b.dataset.tab));
   if (b.dataset.tab === "short") refreshShort();
 });
 
@@ -298,6 +308,42 @@ $("#shortList").addEventListener("focusout", ev => { const t = ev.target; if (t.
 $("#dlgClose").onclick = () => $("#dlg").close();
 
 let pasted = null;
+$("#goVin").onclick = async () => {
+  const v = $("#vinInput").value.trim().toUpperCase();
+  if (!v) { $("#vinErr").textContent = "Enter a VIN first"; return; }
+  try {
+    const r = await api("/api/history", "POST", {vin: v});
+    const rep = r;
+    const text = [
+      `# Vehicle History Report — ${[rep.vehicle?.year, rep.vehicle?.make, rep.vehicle?.model].filter(Boolean).join(" ") || "Unknown vehicle"}`,
+      `VIN: ${rep.vin || v}`,
+      "",
+      "## 1. Vehicle Identification",
+      `- Year: ${rep.vehicle?.year ?? "n/a"}`, `- Make: ${rep.vehicle?.make ?? "n/a"}`, `- Model: ${rep.vehicle?.model ?? "n/a"}`,
+      `- Trim: ${rep.vehicle?.trim ?? "n/a"}`, `- Body style: ${rep.vehicle?.body ?? "n/a"}`, `- Odometer: ${rep.vehicle?.odometer ?? "n/a"}`,
+      "",
+      "## 2. Title & Brand History",
+      `- Current title state: ${rep.title?.current_title_state ?? "n/a"}`,
+      `- Salvage / total loss: ${rep.title?.salvage ? "YES — safety concern" : "No"}`,
+      `- NMVTIS: ${rep.title?.nmvtis ?? "n/a"}`,
+      "",
+      "## 3. Incident & Condition History",
+      `- Accident history: ${rep.incidents?.accident_history ?? "n/a"}`,
+      `- Repair history: ${rep.incidents?.repair_history ?? "n/a"}`,
+      `- Theft: ${rep.incidents?.theft ?? "n/a"}`,
+      "",
+      "## 4. Recall & Safety",
+      `- Open recalls: ${rep.recalls?.open_recalls ?? "n/a"}`,
+      "",
+      "## 5. Overall Assessment",
+      `- Buyer risk summary: ${rep.assessment?.buyer_risk_summary ?? "n/a"}`,
+      `- Risk flags: ${(rep.assessment?.risk_flags || []).join("; ") || "none"}`,
+      "",
+      rep.disclaimer ?? "This report is not a substitute for an independent vehicle inspection.",
+    ].join("\n");
+    openDialog(`<h3 style="margin-top:0">Vehicle History Report ${esc(rep.vin)}</h3><textarea id="qtext" readonly>${esc(text)}</textarea>`, text);
+  } catch (e) { $("#vinErr").textContent = e.message; }
+};
 $("#goAnalyze").onclick = async () => {
   $("#pasteErr").textContent = ""; const btn = $("#goAnalyze"); btn.disabled = true;
   try {
