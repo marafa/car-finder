@@ -238,6 +238,16 @@ def history():
     if salvage is None:
         salvage = l.get("clean_title") is False or bool(
             re.search(r"salvage|rebuilt|flood|branded|junk|reconstruct", str(l.get("text") or ""), re.I))
+    nicb_salvage = False
+    try:
+        nr = requests.post("https://www.nicb.org/vincheck", data={"vin": v}, headers={"User-Agent": "Mozilla/5.0"},
+                            timeout=10)
+        if "salvage" in nr.text.lower():
+            nicb_salvage = True
+    except Exception:
+        pass
+    if body.get("salvage") is None and nicb_salvage:
+        salvage = True
     vres = scoring.vin_check(v, l.get("year"))
     decoded = None
     if vres["format_ok"]:
