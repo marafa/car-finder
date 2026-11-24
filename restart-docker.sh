@@ -9,4 +9,5 @@ docker build -t car-finder .
 docker run -d --name car-finder -p 5000:5000 -e AUTODEV_API_KEY="${AUTODEV_API_KEY:-}" car-finder
 # Car Finder is now running; open it at http://127.0.0.1:5000 (or http://<lan-ip>:5000 from other devices on your LAN, e.g. http://192.168.1.223:5000)
 #
+echo
 echo "http://localhost:5000"
