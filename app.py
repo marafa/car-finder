@@ -230,12 +230,14 @@ def usage():
 def history():
     """Structured Carfax/AutoCheck-style history report from locally-checkable data."""
     body = request.get_json(silent=True) or {}
-    l = body.get("listing") or {}
+    l = dict(body.get("listing") or {})
+    v = str(l.get("vin") or body.get("vin") or "").strip().upper()
+    if v:
+        l["vin"] = v
     salvage = body.get("salvage")
     if salvage is None:
         salvage = l.get("clean_title") is False or bool(
             re.search(r"salvage|rebuilt|flood|branded|junk|reconstruct", str(l.get("text") or ""), re.I))
-    v = str(l.get("vin") or "").strip().upper()
     vres = scoring.vin_check(v, l.get("year"))
     decoded = None
     if vres["format_ok"]:
