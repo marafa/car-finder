@@ -201,7 +201,11 @@ function renderResults() {
 
 function openDialog(html, copyText) {
   $("#dlgBody").innerHTML = html; $("#dlgCopy").classList.toggle("hidden", copyText == null);
-  $("#dlgCopy").onclick = async () => { await navigator.clipboard.writeText(copyText); $("#dlgCopy").textContent = "Copied ✓"; setTimeout(() => $("#dlgCopy").textContent = "Copy", 1500); };
+  $("#dlgCopy").onclick = async () => {
+    try { await navigator.clipboard.writeText(copyText); }
+    catch { const t = document.createElement("textarea"); t.value = copyText; document.body.appendChild(t); t.select(); document.execCommand("copy"); t.remove(); }
+    $("#dlgCopy").textContent = "Copied ✓"; setTimeout(() => $("#dlgCopy").textContent = "Copy", 1500);
+  };
   $("#dlg").showModal();
 }
 
