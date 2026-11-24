@@ -248,7 +248,19 @@ def history():
             decoded = {k: d.get(k) for k in ("ModelYear", "Make", "Model", "Trim", "BodyClass", "DriveType", "PlantCountry")}
         except Exception:
             decoded = None
-    return jsonify(scoring.history_report(l, salvage, vres, decoded))
+    nicb = {"source": "NICB VINCheck", "status": "Lookup unavailable (site unreachable or blocked by bot protection)."}
+    try:
+        nr = requests.post("https://www.nicb.org/vincheck", data={"vin": v}, headers={"User-Agent": "Mozilla/5.0"},
+                            timeout=10)
+        nlow = nr.text.lower()
+        hits = [s for s, label in (("salvage", "salvage"), ("theft", "theft"), ("flood", "flood")) if s in nlow]
+        nicb = {"source": "NICB VINCheck", "status": "Match found (salvage/theft/flood)." if hits else
+                "No record found in NICB VINCheck (theft/salvage/flood)."}
+    except Exception:
+        pass
+    rep = scoring.history_report(l, salvage, vres, decoded)
+    rep["nicb"] = nicb
+    return jsonify(rep)
 
 
 @app.post("/api/questions")
