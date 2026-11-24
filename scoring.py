@@ -376,15 +376,15 @@ def build_questions(l, c=None):
     return f"Hi, I'm interested in the {ident}{price}. Is it still available? A few questions:\n\n{body}\n\nThanks!"
 
 
-def history_report(l, salvage):
+def history_report(l, salvage, vres=None, decoded=None):
     """Structured Carfax/AutoCheck-style history report from locally-checkable data.
 
-    Follows the report outline (vehicle identification, title/brand history, incidents,
+    Follows the report outline (vehicle identification, VIN check, title/brand history, incidents,
     recalls, buyer assessment). Sources that are not connected here (NMVTIS/Carfax/AutoCheck
     history, NHTSA open recalls) are reported as "No record found in <source>" instead of
     being guessed at.
     """
-    vres = vin_check(l.get("vin") or "", l.get("year"))
+    vres = vres or vin_check(l.get("vin") or "", l.get("year"))
     h = l.get("history") or {}
     text = l.get("text") or ""
     flag_msgs = [m for pat, _lev, m in TEXT_FLAGS if re.search(pat, text, re.I)]
@@ -402,6 +402,8 @@ def history_report(l, salvage):
         title_state = "Clean title not stated"
 
     body_type = l.get("body") or ("SUV" if is_suv(l) else "Sedan" if is_sedan(l) else "Unknown")
+    dec = decoded or {}
+    vehicle_year = l.get("year") or vres.get("model_year_from_vin")
     if salvage:
         buyer_summary = ("Buyer risk summary: this vehicle has a salvage/rebuilt/flooded/branded title flag "
                          f"({title_state}). Do not proceed with the purchase until an independent pre-purchase "
@@ -415,8 +417,15 @@ def history_report(l, salvage):
     return {
         "vin": (l.get("vin") or "").strip().upper(),
         "vehicle": {
-            "year": l.get("year"), "make": l.get("make"), "model": l.get("model"), "trim": l.get("trim"),
-            "body": body_type, "odometer": l.get("miles"),
+            "year": vehicle_year, "make": l.get("make") or dec.get("Make"), "model": l.get("model") or dec.get("Model"),
+            "trim": l.get("trim") or dec.get("Trim"), "body": body_type, "odometer": l.get("miles"),
+        },
+        "vin_check": {
+            "format_ok": vres.get("format_ok"),
+            "check_digit_ok": vres.get("check_digit_ok"),
+            "model_year_from_vin": vres.get("model_year_from_vin"),
+            "year_matches": vres.get("year_matches"),
+            "problems": vres.get("problems") or [],
         },
         "title": {
             "current_title_state": title_state,

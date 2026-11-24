@@ -235,7 +235,18 @@ def history():
     if salvage is None:
         salvage = l.get("clean_title") is False or bool(
             re.search(r"salvage|rebuilt|flood|branded|junk|reconstruct", str(l.get("text") or ""), re.I))
-    return jsonify(scoring.history_report(l, salvage))
+    v = str(l.get("vin") or "").strip().upper()
+    vres = scoring.vin_check(v, l.get("year"))
+    decoded = None
+    if vres["format_ok"]:
+        try:
+            r = requests.get(f"https://vpic.nhtsa.dot.gov/api/vehicles/DecodeVinValues/{v}",
+                             params={"format": "json"}, timeout=8)
+            d = r.json()["Results"][0]
+            decoded = {k: d.get(k) for k in ("ModelYear", "Make", "Model", "Trim", "BodyClass", "DriveType", "PlantCountry")}
+        except Exception:
+            decoded = None
+    return jsonify(scoring.history_report(l, salvage, vres, decoded))
 
 
 @app.post("/api/questions")
