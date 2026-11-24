@@ -262,6 +262,7 @@ async function cardAction(ev, getListing) {
         "",
         "## 5. Overall Assessment",
         `- Buyer risk summary: ${rep.assessment?.buyer_risk_summary ?? "n/a"}`,
+        `- Overall risk score: ${rep.assessment?.score ?? "n/a"}`,
         `- Risk flags: ${(rep.assessment?.risk_flags || []).join("; ") || "none"}`,
         "",
         rep.disclaimer ?? "This report is not a substitute for an independent vehicle inspection.",
