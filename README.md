@@ -18,8 +18,10 @@ Open http://127.0.0.1:5000 (or the machine's LAN IP, e.g. http://192.168.1.x:500
 
 ```bash
 docker build -t car-finder .
-docker run -p 5000:5000 car-finder
+docker run -d -p 5000:5000 --name car-finder -e AUTODEV_API_KEY=<your-auto-dev-key> car-finder
 ```
+
+`restart-docker.sh` passes `AUTODEV_API_KEY` through to the container, so `AUTODEV_API_KEY=<your-key> ./restart-docker.sh` starts it with live data. The key can also be set as an env var when running the app directly (`AUTODEV_API_KEY=... python app.py`) or saved via the UI (stored in the local SQLite settings).
 
 ## Getting live listings
 
