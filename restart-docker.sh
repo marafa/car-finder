@@ -5,6 +5,7 @@
 DIR="$(cd "$(dirname "$0")" && pwd)"
 AUTODEV_API_KEY=sk_ad_TYs1cLMGDd8QGg2cnH055QaK
 cd "$DIR"
+LAN_IP="$(hostname -I 2>/dev/null | awk '{print $1}')"
 
 echo "Stopping ..."
 docker stop car-finder 2>/dev/null
@@ -27,9 +28,9 @@ echo "Car Finder is now running."
 echo
 echo "Open it at:"
 echo "  - Localhost:  http://localhost:5000"
-echo "  - Hostname:   http://$(hostname):5000"
-echo "  - LAN IP:     http://192.168.1.223:5000"
+echo "  - Hostname:   http://$(hostname -s).local:5000"
+echo "  - LAN IP:     http://$LAN_IP:5000"
 
 echo
 echo "From other devices on your LAN, use the LAN IP, e.g.:"
-echo "  http://192.168.1.223:5000"
+echo "  http://$LAN_IP:5000"
