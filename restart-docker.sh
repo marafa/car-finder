@@ -17,7 +17,7 @@ echo "Building ..."
 docker build -t car-finder .
 
 echo "Running ..."
-docker run -d --name car-finder -p 5000:5000 -e AUTODEV_API_KEY="${AUTODEV_API_KEY:-}" car-finder
+docker run -d --name car-finder -p 6500:5000 -e AUTODEV_API_KEY="${AUTODEV_API_KEY:-}" car-finder
 
 echo
 echo "Car Finder container status:"
@@ -27,10 +27,10 @@ echo
 echo "Car Finder is now running."
 echo
 echo "Open it at:"
-echo "  - Localhost:  http://localhost:5000"
-echo "  - Hostname:   http://$(hostname -s).local:5000"
-echo "  - LAN IP:     http://$LAN_IP:5000"
+echo "  - Localhost:  http://localhost:6500"
+echo "  - Hostname:   http://$(hostname -s).local:6500"
+echo "  - LAN IP:     http://$LAN_IP:6500"
 
 echo
 echo "From other devices on your LAN, use the LAN IP, e.g.:"
-echo "  http://$LAN_IP:5000"
+echo "  http://$LAN_IP:6500"
