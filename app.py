@@ -95,13 +95,14 @@ def clean_criteria(raw):
     mn = raw.get("min_year")
     c["min_year"] = _int(mn, None, 1990, 2100) if mn not in (None, "") else None
     c["body"] = str(raw.get("body") or "SUV").strip().title()
-    c["body"] = c["body"] if c["body"] in ("SUV", "Sedan", "Any") else "SUV"
+    c["body"] = c["body"] if c["body"] in scoring.BODY_CHOICES else "SUV"
     brands = raw.get("brands", c["brands"])
     if isinstance(brands, str):
         brands = [b.strip() for b in brands.split(",")]
     brands = [b.strip().title() for b in brands if b and b.strip()]
     c["brands"] = [b for b in brands if re.fullmatch(r"[A-Za-z\- ]{2,20}", b)] or c["brands"]
     c["require_clean_title"] = bool(raw.get("require_clean_title", True))
+    c["keyword"] = str(raw.get("keyword") or "").strip().lower()
     return c
 
 

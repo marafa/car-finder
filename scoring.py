@@ -22,6 +22,11 @@ OTHER_MODELS = {
 # Common English words that are also model names: only match these when the make is stated.
 AMBIGUOUS = {"Fit", "Pilot", "Passport", "Insight", "Legacy", "Titan", "Kicks", "Ascent"}
 EXTRA_ALIASES = {"Corolla": ["corrola", "corola"], "RAV4": ["rav 4"], "CR-V": ["crv"], "HR-V": ["hrv"]}
+BODY_CHOICES = ("Any", "SUV", "Sedan", "Truck", "Coupe", "Hatchback", "Van")
+TRUCK_MODELS = {"toyota": ["Tacoma", "Tundra"], "nissan": ["Frontier", "Titan"]}
+COUPE_MODELS = {"mazda": ["MX-5"], "subaru": ["BRZ"]}
+HATCHBACK_MODELS = {"toyota": ["Yaris"], "honda": ["Fit"], "subaru": ["Impreza"]}
+VAN_MODELS = {"honda": ["Odyssey"], "toyota": ["Sienna"]}
 
 
 def default_criteria():
@@ -33,6 +38,7 @@ def default_criteria():
         "max_year": date.today().year - 5,  # "older than 5 years"
         "min_year": None,
         "body": "SUV",
+        "keyword": "",
         "brands": list(BRAND_ORDER),
         "require_clean_title": True,
     }
@@ -102,6 +108,38 @@ def is_sedan(l):
             return True
         return False
     return None
+
+
+def body_kind(l):
+    """Canonical body category for a listing: SUV, Sedan, Truck, Coupe, Hatchback, Van, Unknown."""
+    make = (l.get("make") or "").lower()
+    model = _norm(l.get("model") or "")
+    if any(_norm(m) == model for m in HATCHBACK_MODELS.get(make, [])):
+        return "Hatchback"
+    for kind, models in (("Truck", TRUCK_MODELS), ("Coupe", COUPE_MODELS), ("Van", VAN_MODELS)):
+        if any(_norm(m) == model for m in models.get(make, [])):
+            return kind
+    if is_suv(l):
+        return "SUV"
+    if is_sedan(l):
+        return "Sedan"
+    b = str(l.get("body") or "").lower()
+    if b:
+        if "truck" in b or "pickup" in b or "ute" in b:
+            return "Truck"
+        if "coupe" in b:
+            return "Coupe"
+        if "hatch" in b:
+            return "Hatchback"
+        if "van" in b or "minivan" in b:
+            return "Van"
+        if "convertible" in b or "roadster" in b:
+            return "Convertible"
+        if "sedan" in b:
+            return "Sedan"
+        if "suv" in b or "crossover" in b:
+            return "SUV"
+    return "Unknown"
 
 
 # ---------------------------------------------------------------- VIN
@@ -202,6 +240,15 @@ TEXT_FLAGS = [
 ]
 
 
+def keyword_match(l, keyword):
+    k = _norm(keyword or "")
+    if not k:
+        return True
+    fields = ("text", "make", "model", "trim", "body", "seller_name", "seller_type", "city", "state")
+    hay = " ".join(_norm(str(l.get(x) or "")) for x in fields)
+    return re.search(r"(?<![a-z0-9])" + re.escape(k) + r"(?![a-z0-9])", hay) is not None
+
+
 # ----------------------------------------------------------- evaluation
 def _clamp(x, lo, hi):
     return max(lo, min(hi, x))
@@ -225,7 +272,9 @@ def evaluate(l, c, comp_median=None):
     else:
         chk("brand", "fail", f"{make} isn't on your brand list")
 
-    if c.get("body") == "SUV":
+    if c.get("body") == "Any":
+        chk("body", "pass", "Any body type")
+    elif c.get("body") == "SUV":
         s = is_suv(l)
         if s is None:
             chk("body", "unknown", "Body type not stated")
@@ -241,6 +290,14 @@ def evaluate(l, c, comp_median=None):
             chk("body", "pass", "4-door sedan")
         else:
             chk("body", "fail", f"{l.get('model') or 'This vehicle'} is not a 4-door sedan")
+    elif c.get("body") in ("Truck", "Coupe", "Hatchback", "Van"):
+        k = body_kind(l)
+        if k == c["body"]:
+            chk("body", "pass", c["body"])
+        elif k == "Unknown":
+            chk("body", "unknown", "Body type not stated")
+        else:
+            chk("body", "fail", f"{l.get('model') or 'This vehicle'} is a {k}, not a {c['body']}.")
 
     y = l.get("year")
     if not y:
@@ -342,6 +399,8 @@ def rank_listings(listings, c):
     medians = {k: statistics.median(v) for k, v in groups.items() if len(v) >= 3}
     out = []
     for l in listings:
+        if not keyword_match(l, c.get("keyword")):
+            continue
         med = medians.get((l.get("make"), l.get("model"), l.get("year")))
         l = dict(l)
         l["eval"] = evaluate(l, c, med)

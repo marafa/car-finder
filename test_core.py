@@ -131,6 +131,31 @@ def test_sedan_body():
     assert appmod.clean_criteria({"body": "banana"})["body"] == "SUV"
 
 
+def test_body_types():
+    t = scoring.parse_listing_text("2018 Toyota Tacoma Off-Road, 40,000 miles, $12,000, clean title")
+    t["price"] = 12000
+    e = scoring.evaluate(t, {**C, "body": "Truck"})
+    assert e["matches"], e
+    assert any(c["status"] == "pass" and c["key"] == "body" for c in e["checks"])
+    e = scoring.evaluate(t, {**C, "body": "Coupe"})
+    assert not e["matches"]
+    assert any(c["status"] == "fail" and c["key"] == "body" for c in e["checks"])
+    assert appmod.clean_criteria({"body": "Truck"})["body"] == "Truck"
+    assert appmod.clean_criteria({"body": "banana"})["body"] == "SUV"
+
+
+def test_keyword_search():
+    c = appmod.app.test_client()
+    r = c.post("/api/search", json={"criteria": {"keyword": "corolla"}}).get_json()
+    assert r["source"] == "demo" and r["count"] >= 1
+    assert all("orolla" in x["model"] for x in r["listings"])
+    r = c.post("/api/search", json={"criteria": {"keyword": "tacoma"}}).get_json()
+    assert r["count"] == 0
+    r = c.post("/api/search", json={"criteria": {"keyword": "honda"}}).get_json()
+    assert r["count"] >= 1 and all(x["make"] == "Honda" for x in r["listings"])
+    assert appmod.clean_criteria({"keyword": "  RAV4 "})["keyword"] == "rav4"
+
+
 def test_carfax_and_usage():
     c = appmod.app.test_client()
     r = c.post("/api/carfax", json={"vin": "JTDS4RCE9LJ012820", "listing": {"clean_title": False}}).get_json()

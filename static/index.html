@@ -84,7 +84,8 @@
         <div><label>Max miles</label><input name="max_miles" type="number"></div>
         <div><label>Newest model year</label><input name="max_year" type="number"></div>
         <div><label>Oldest model year (optional)</label><input name="min_year" type="number"></div>
-        <div><label>Body type</label><select name="body"><option>SUV</option><option>Sedan</option><option>Any</option></select></div>
+        <div><label>Body type</label><select name="body"><option>SUV</option><option>Sedan</option><option>Truck</option><option>Coupe</option><option>Hatchback</option><option>Van</option><option>Any</option></select></div>
+        <div><label>Keyword (e.g. RAV4, truck, 2-door)</label><input name="keyword" placeholder="Keyword"></div>
       </div>
       <div style="margin-top:12px"><label>Brand priority (first = most preferred, comma separated)</label><input name="brands"></div>
       <div class="row">
@@ -161,14 +162,14 @@ function keyOf(l) {
 function readCriteria() {
   const f = $("#criteria"), g = n => f.elements[n];
   return { zip:g("zip").value.trim(), radius:g("radius").value, max_price:g("max_price").value, max_miles:g("max_miles").value,
-    max_year:g("max_year").value, min_year:g("min_year").value, body:g("body").value, brands:g("brands").value,
-    require_clean_title:g("require_clean_title").checked };
+    max_year:g("max_year").value, min_year:g("min_year").value, body:g("body").value, keyword:g("keyword").value.trim(),
+    brands:g("brands").value, require_clean_title:g("require_clean_title").checked };
 }
 function fillCriteria(c) {
   const f = $("#criteria"), g = n => f.elements[n];
   g("zip").value=c.zip; g("radius").value=c.radius; g("max_price").value=c.max_price; g("max_miles").value=c.max_miles;
   g("max_year").value=c.max_year; g("min_year").value=c.min_year ?? ""; g("body").value=c.body;
-  g("brands").value=c.brands.join(", "); g("require_clean_title").checked=c.require_clean_title;
+  g("keyword").value=c.keyword ?? ""; g("brands").value=c.brands.join(", "); g("require_clean_title").checked=c.require_clean_title;
 }
 
 function cardHTML(l, opts={}) {

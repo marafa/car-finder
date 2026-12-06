@@ -45,8 +45,8 @@ this has not yet been run against the live service from the build environment. I
 
 ## Defaults (editable in the UI)
 
-ZIP 27511 · 25 mi · body type SUV or Sedan (4-door) · max $15,000 · under 100,000 miles · model year 2021 or older (computed as this year − 5)
-· clean title required · brand order Toyota > Honda > Mazda > Nissan > Subaru.
+ZIP 27511 · 25 mi · body type: Any / SUV / Sedan (4-door) / Truck / Coupe / Hatchback / Van · max $15,000 · under 100,000 miles · model year 2021 or older (computed as this year − 5)
+· clean title required · brand order Toyota > Honda > Mazda > Nissan > Subaru · optional keyword (e.g. "RAV4", "truck").
 
 ## What it checks
 
