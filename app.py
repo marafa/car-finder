@@ -1,4 +1,4 @@
-"""Car Finder: local Flask app. Run `python app.py` and open http://127.0.0.1:5000"""
+"""Car Finder: local Flask app. Run `python app.py` and open http://127.0.0.1:6500"""
 import json
 import os
 import re
@@ -45,6 +45,18 @@ def get_key():
     env = os.environ.get("AUTODEV_API_KEY")
     if env:
         return env
+    # Check .env file
+    env_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), ".env")
+    if os.path.exists(env_path):
+        with open(env_path) as f:
+            for line in f:
+                line = line.strip()
+                if line and not line.startswith('#'):
+                    key = line.split('=', 1)[0].strip()
+                    if key == 'AUTODEV_API_KEY':
+                        value = line.split('=', 1)[1].strip().strip('"').strip("'")
+                        if value:
+                            return value
     row = db().execute("SELECT v FROM settings WHERE k='autodev_key'").fetchone()
     return row["v"] if row and row["v"] else None
 
@@ -369,4 +381,4 @@ def hidden_del(sid):
 if __name__ == "__main__":
     # Bound to all interfaces so it's reachable from other devices on your LAN (e.g. a phone at 192.168.1.x).
     # Still not exposed to the internet: this app stores your API key and notes.
-    app.run(host="0.0.0.0", port=int(os.environ.get("PORT", 5000)), debug=False)
+    app.run(host="0.0.0.0", port=int(os.environ.get("PORT", 6500)), debug=False)

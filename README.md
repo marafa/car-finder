@@ -12,16 +12,16 @@ pip install -r requirements.txt
 python app.py
 ```
 
-Open http://127.0.0.1:5000 (or the machine's LAN IP, e.g. http://192.168.1.x:5000, from other devices on your network). It only listens on your own network.
+Open http://127.0.0.1:6500 (or the machine's LAN IP, e.g. http://192.168.1.x:6500, from other devices on your network). It only listens on your own network.
 
 ## Run with Docker
 
 ```bash
 docker build -t car-finder .
-docker run -d -p 5000:5000 --name car-finder -e AUTODEV_API_KEY=<your-auto-dev-key> car-finder
+docker run -d -p 6500:6500 --name car-finder -e AUTODEV_API_KEY=<your-auto-dev-key> car-finder
 ```
 
-`restart-docker.sh` passes `AUTODEV_API_KEY` through to the container, so `AUTODEV_API_KEY=<your-key> ./restart-docker.sh` starts it with live data. The key can also be set as an env var when running the app directly (`AUTODEV_API_KEY=... python app.py`) or saved via the UI (stored in the local SQLite settings).
+`restart-docker.sh` passes `AUTODEV_API_KEY` through to the container, so `AUTODEV_API_KEY=<your-key> ./restart-docker.sh` starts it with live data. The key can also be set as an env var when running the app directly (`AUTODEV_API_KEY=... python app.py`) or saved via the UI (stored in the local SQLite settings), or saved in a separate `.env` file (format: `AUTODEV_API_KEY=your_key_here`).
 
 ## Getting live listings
 
