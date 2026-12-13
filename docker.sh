@@ -18,8 +18,9 @@ case "$ACTION" in
   stop)
     echo "Stopping Car Finder ..."
     docker stop car-finder 2>/dev/null
+    exit 0
     ;;
-  restart|*)
+  restart)
     echo "Restarting Car Finder ..."
     docker stop car-finder 2>/dev/null
     docker rm car-finder 2>/dev/null
@@ -30,20 +31,3 @@ case "$ACTION" in
     docker run -d --name car-finder -p 6500:6500 -e AUTODEV_API_KEY="${AUTODEV_API_KEY:-}" car-finder
     ;;
 esac
-
-echo
-echo "Car Finder container status:"
-docker ps --filter name=car-finder --format "table {{.Names}}\t{{.Status}}"
-
-echo
-echo "Car Finder is now running."
-echo
-echo "Open it at:"
-echo "  - Localhost:  http://localhost:6500"
-echo "  - Hostname:   http://$(hostname -s).local:6500"
-LAN_IP="$(hostname -I 2>/dev/null | awk '{print $1}')"
-echo "  - LAN IP:     http://$LAN_IP:6500"
-
-echo
-echo "From other devices on your LAN, use the LAN IP, e.g.:"
-echo "  http://$LAN_IP:6500"
