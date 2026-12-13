@@ -14,6 +14,21 @@ case "$ACTION" in
   start)
     echo "Starting Car Finder ..."
     docker start car-finder 2>/dev/null || docker run -d --name car-finder -p 6500:6500 -e AUTODEV_API_KEY="${AUTODEV_API_KEY:-}" car-finder
+    # Show container status and access info after starting
+    echo
+    echo "Car Finder container status:"
+    docker ps --filter name=car-finder --format "table {{.Names}}\t{{.Status}}"
+    echo
+    echo "Car Finder is now running."
+    echo
+    echo "Open it at:"
+    echo "  - Localhost:  http://localhost:6500"
+    echo "  - Hostname:   http://$(hostname -s).local:6500"
+    LAN_IP="$(hostname -I 2>/dev/null | awk '{print $1}')"
+    echo "  - LAN IP:     http://$LAN_IP:6500"
+    echo
+    echo "From other devices on your LAN, use the LAN IP, e.g.:"
+    echo "  http://$LAN_IP:6500"
     ;;
   stop)
     echo "Stopping Car Finder ..."
@@ -29,5 +44,20 @@ case "$ACTION" in
     # Pass AUTODEV_API_KEY from host environment or .env file
     # App runs on port 6500; map host port 6500 to container port 6500
     docker run -d --name car-finder -p 6500:6500 -e AUTODEV_API_KEY="${AUTODEV_API_KEY:-}" car-finder
+    # Show container status and access info after restart
+    echo
+    echo "Car Finder container status:"
+    docker ps --filter name=car-finder --format "table {{.Names}}\t{{.Status}}"
+    echo
+    echo "Car Finder is now running."
+    echo
+    echo "Open it at:"
+    echo "  - Localhost:  http://localhost:6500"
+    echo "  - Hostname:   http://$(hostname -s).local:6500"
+    LAN_IP="$(hostname -I 2>/dev/null | awk '{print $1}')"
+    echo "  - LAN IP:     http://$LAN_IP:6500"
+    echo
+    echo "From other devices on your LAN, use the LAN IP, e.g.:"
+    echo "  http://$LAN_IP:6500"
     ;;
 esac
