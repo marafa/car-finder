@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>AutoVin - Free VIN Decoder</title>
+    <title>AutoVin - Free VIN Checker</title>
     <style>
         :root {
             --primary: #2c3e50;
@@ -11,10 +11,6 @@
             --accent: #e74c3c;
             --light: #ecf0f1;
             --dark: #2c3e50;
-            --ok: #27ae60;
-            --bad: #c0392b;
-            --warn: #f39c12;
-            --info: #3498db;
         }
 
         * {
@@ -156,7 +152,6 @@
         .risk-salvage { background: #c0392b; color: white; }
         .risk-flood { background: #e67e22; color: white; }
         .risk-clean { background: #27ae60; color: white; }
-        .risk-lien { background: #9b59b6; color: white; }
 
         .no-results {
             text-align: center;
@@ -269,33 +264,19 @@
             // Clear previous
             resultsContainer.innerHTML = '';
 
-            // Extended decoded fields from NHTSA
+            // Basic decoded fields
             const fields = [
-                { label: 'Make', value: data.Make || 'N/A', category: 'basic' },
-                { label: 'Model', value: data.Model || 'N/A', category: 'basic' },
-                { label: 'Year', value: data.Year || 'N/A', category: 'basic' },
-                { label: 'Trim', value: data.Trim || 'N/A', category: 'basic' },
-                { label: 'Body Class', value: data.BodyClass || 'N/A', category: 'specs' },
-                { label: 'Engine', value: data.Engine || 'N/A', category: 'specs' },
-                { label: 'Plant Country', value: data.PlantCountry || 'N/A', category: 'specs' },
-                { label: 'Drive Type', value: data.DriveType || 'N/A', category: 'specs' },
-                { label: 'Fuel Type', value: data.FuelType || 'N/A', category: 'specs' },
-                { label: 'Series', value: data.Series || 'N/A', category: 'basic' },
-                { label: 'Plant State', value: data.PlantState || 'N/A', category: 'basic' },
+                { label: 'Make', value: data.Make || 'N/A' },
+                { label: 'Model', value: data.Model || 'N/A' },
+                { label: 'Year', value: data.Year || 'N/A' },
+                { label: 'Trim', value: data.Trim || 'N/A' },
+                { label: 'Body Class', value: data.BodyClass || 'N/A' },
+                { label: 'Engine', value: data.Engine || 'N/A' },
+                { label: 'Plant Country', value: data.PlantCountry || 'N/A' },
+                { label: 'Drive Type', value: data.DriveType || 'N/A' },
             ];
 
-            // Add fields to DOM grouped by category
-            const categories = {
-                basic: document.createElement('div'),
-                specs: document.createElement('div')
-            };
-            
-            categories.basic.style.borderRight = '1px solid var(--info)';
-            categories.basic.style.paddingRight = '20px';
-            categories.specs.style.paddingLeft = '20px';
-            
-            let firstCard = null;
-
+            // Add fields to DOM
             fields.forEach(field => {
                 const card = document.createElement('div');
                 card.className = 'result-card';
@@ -303,20 +284,8 @@
                     <div class="field-label">${field.label}</div>
                     <div class="field-value"><strong>${field.value}</strong></div>
                 `;
-                categories[field.category].appendChild(card);
-                
-                if (!firstCard) {
-                    firstCard = card;
-                }
+                resultsContainer.appendChild(card);
             });
-
-            // Insert basic first, then specs
-            if (categories.basic.firstChild) {
-                resultsContainer.appendChild(categories.basic);
-            }
-            if (categories.specs.firstChild) {
-                resultsContainer.appendChild(categories.specs);
-            }
 
             // Check for risk flags
             const riskFlags = checkRiskFlags(data);
@@ -329,13 +298,9 @@
                     flagDiv.textContent = flag.text;
                     riskSection.appendChild(flagDiv);
                 });
-                // Insert after basic section, before specs, or at top if no basic
-                if (categories.basic.firstChild && categories.specs.firstChild) {
-                    categories.basic.insertBefore(riskSection, categories.basic.firstChild.nextSibling);
-                } else if (categories.basic.firstChild) {
-                    categories.basic.appendChild(riskSection);
-                } else if (categories.specs.firstChild) {
-                    categories.specs.insertBefore(riskSection, categories.specs.firstChild);
+                // Insert after first card
+                if (resultsContainer.firstChild) {
+                    resultsContainer.insertBefore(riskSection, resultsContainer.firstChild.nextSibling);
                 } else {
                     resultsContainer.appendChild(riskSection);
                 }
@@ -345,13 +310,9 @@
         function checkRiskFlags(data) {
             const flags = [];
             
-            // Check for salvage/rebuilt indicators in text fields
-            const textFields = [
-                data.Model || '',
-                data.Trim || '',
-                data.Series || ''
-            ];
-            const lowerText = textFields.join(' ').toLowerCase();
+            // Check for salvage/rebuilt indicators in text
+            const text = (data.Model || '') + ' ' + (data.Trim || '');
+            const lowerText = text.toLowerCase();
             
             if (lowerText.includes('salvage') || lowerText.includes('rebuilt')) {
                 flags.push({ type: 'salvage', text: 'Salvage/Rebuilt Title Flagged' });
@@ -361,11 +322,6 @@
             }
             if (lowerText.includes('lien')) {
                 flags.push({ type: 'lien', text: 'Lien History Present' });
-            }
-            
-            // Check VIN format validity
-            if (!/^[A-HJ-NPR-Z0-9]{17}$/.test(data.VIN || '')) {
-                flags.push({ type: 'format', text: 'VIN Format May Be Invalid' });
             }
             
             return flags;
