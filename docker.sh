@@ -1,9 +1,28 @@
 #!/usr/bin/env bash
 # Car Finder Docker management script.
 # Usage: ./docker.sh [start|stop|restart]
-#   start   - Start the container if it exists (but not running)
+#   start   - Start the container (maps port 6500, shows access URLs)
 #   stop    - Stop the running container
 #   restart - Stop, remove, rebuild, and start fresh (default)
+
+# Display help/usage screen
+if [ "$1" = "-h" ] || [ "$1" = "--help" ]; then
+    echo "Car Finder Docker Management Script"
+    echo ""
+    echo "Usage: ./docker.sh [command]"
+    echo ""
+    echo "Commands:"
+    echo "  start       Start the container and show access URLs"
+    echo "  stop        Stop the running container"
+    echo "  restart     Stop, remove, rebuild, and start fresh (default)"
+    echo "  -h, --help  Show this help screen"
+    echo ""
+    echo "Examples:"
+    echo "  ./docker.sh start       Start the app on port 6500"
+    echo "  ./docker.sh stop        Stop the running container"
+    echo "  ./docker.sh restart     Full restart with image rebuild"
+    exit 0
+fi
 
 DIR="$(cd "$(dirname "$0")" && pwd)"
 cd "$DIR"
